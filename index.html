@@ -140,7 +140,7 @@
       left: 0;
       top: 0;
       width: 2px;
-      height: 2px;
+      height: 24px;
       opacity: 0;
       pointer-events: none;
       border: 0;
@@ -187,6 +187,13 @@
       font-weight: 400;
     }
 
+    .cell.composing {
+      background: #eff6ff;
+      color: var(--primary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
     .cell.caret::after {
       content: "";
       position: absolute;
@@ -198,25 +205,8 @@
       animation: blink 1s steps(1) infinite;
     }
 
-    .cell.caret-end::after {
-      left: auto;
-      right: 2px;
-    }
-
     .grid-stage:not(.focused) .cell.caret::after {
       display: none;
-    }
-
-    .grid-stage.focused .grid-row:first-child {
-      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15);
-    }
-
-    .composing-banner {
-      margin-top: 8px;
-      min-height: 20px;
-      font-size: 14px;
-      font-family: var(--kai-font);
-      color: var(--primary);
     }
 
     @keyframes blink {
@@ -253,7 +243,6 @@
       .toolbar,
       .meta,
       .hint-bar,
-      .composing-banner,
       .hidden-input {
         display: none !important;
       }
@@ -291,6 +280,11 @@
         font-size: 16pt;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
+      }
+      .cell.composing {
+        background: transparent;
+        color: var(--text);
+        text-decoration: none;
       }
       .cell.indent {
         color: #b8bec8 !important;
@@ -355,7 +349,6 @@
         ></textarea>
         <div class="grid-sheet" id="gridSheet"></div>
       </div>
-      <div class="composing-banner" id="composingBanner"></div>
     </div>
   </div>
 
@@ -376,10 +369,9 @@
     const gridStage = document.getElementById("gridStage");
     const gridSheet = document.getElementById("gridSheet");
     const hiddenInput = document.getElementById("hiddenInput");
-    const composingBanner = document.getElementById("composingBanner");
 
     let toastTimer = null;
-    let isComposing = false;
+    let composingRange = null;
 
     function showToast(msg) {
       statusToast.textContent = msg;
@@ -411,6 +403,13 @@
       statsText.textContent = `含標點：${withPunct} 字｜不含標點：${withoutPunct} 字`;
     }
 
+    function isInComposingRange(startPos, endPos) {
+      if (!composingRange || composingRange.end <= composingRange.start) {
+        return false;
+      }
+      return startPos < composingRange.end && endPos > composingRange.start;
+    }
+
     function buildRows(text, caretIndex) {
       const rows = [];
       let strIdx = 0;
@@ -426,7 +425,13 @@
         chars.forEach((ch) => {
           const startPos = strIdx;
           strIdx += ch.length;
-          lineCells.push({ kind: "char", ch, pos: startPos, endPos: strIdx });
+          lineCells.push({
+            kind: "char",
+            ch,
+            pos: startPos,
+            endPos: strIdx,
+            composing: isInComposingRange(startPos, strIdx)
+          });
         });
 
         for (let i = 0; i < lineCells.length; i += COLS) {
@@ -444,7 +449,6 @@
 
       let caretRow = rows.length - 1;
       let caretCol = 0;
-      let caretEnd = false;
       let matched = false;
 
       for (let r = 0; r < rows.length; r++) {
@@ -485,12 +489,19 @@
         }
       }
 
-      return { rows, caretRow, caretCol, caretEnd };
+      return { rows, caretRow, caretCol };
+    }
+
+    function syncHiddenInputToCaret(caretEl) {
+      if (!caretEl) return;
+      const rect = caretEl.getBoundingClientRect();
+      hiddenInput.style.left = `${Math.max(0, Math.round(rect.left))}px`;
+      hiddenInput.style.top = `${Math.max(0, Math.round(rect.top))}px`;
     }
 
     function renderGrid(forPrint = false) {
       const text = hiddenInput.value;
-      const caretIndex = hiddenInput.selectionStart ?? text.length;
+      const caretIndex = hiddenInput.selectionEnd ?? text.length;
       const { rows, caretRow, caretCol } = buildRows(text, caretIndex);
 
       if (forPrint) {
@@ -499,7 +510,9 @@
         }
       }
 
+      let caretEl = null;
       const frag = document.createDocumentFragment();
+
       rows.forEach((row, r) => {
         const rowEl = document.createElement("div");
         rowEl.className = "grid-row";
@@ -512,6 +525,9 @@
             if (item.kind === "indent") {
               cellEl.classList.add("indent");
             }
+            if (item.composing) {
+              cellEl.classList.add("composing");
+            }
             cellEl.dataset.pos = String(item.pos);
           } else if (row.length > 0) {
             const last = row[row.length - 1];
@@ -523,6 +539,7 @@
 
           if (!forPrint && r === caretRow && c === caretCol) {
             cellEl.classList.add("caret");
+            caretEl = cellEl;
           }
           rowEl.appendChild(cellEl);
         }
@@ -531,6 +548,10 @@
 
       gridSheet.innerHTML = "";
       gridSheet.appendChild(frag);
+
+      if (!forPrint) {
+        syncHiddenInputToCaret(caretEl);
+      }
     }
 
     function getDraftData() {
@@ -561,6 +582,7 @@
       nameInput.value = typeof data.name === "string" ? data.name : "";
       titleInput.value = typeof data.title === "string" ? data.title : "";
       hiddenInput.value = normalizeContent(typeof data.content === "string" ? data.content : "");
+      composingRange = null;
       updateStats();
       renderGrid();
       saveLocal();
@@ -608,36 +630,41 @@
 
     hiddenInput.addEventListener("blur", () => {
       gridStage.classList.remove("focused");
-      composingBanner.textContent = "";
+      composingRange = null;
+      renderGrid();
     });
 
     hiddenInput.addEventListener("compositionstart", () => {
-      isComposing = true;
+      const start = hiddenInput.selectionStart ?? hiddenInput.value.length;
+      composingRange = { start, end: start };
+      renderGrid();
     });
 
     hiddenInput.addEventListener("compositionupdate", (e) => {
-      composingBanner.textContent = e.data ? `組字中：${e.data}` : "";
+      const dataLen = (e.data || "").length;
+      if (composingRange) {
+        composingRange.end = composingRange.start + dataLen;
+      }
+      updateStats();
+      renderGrid();
     });
 
     hiddenInput.addEventListener("compositionend", () => {
-      isComposing = false;
-      composingBanner.textContent = "";
+      composingRange = null;
       updateStats();
       renderGrid();
       saveLocal();
     });
 
     hiddenInput.addEventListener("input", () => {
-      if (!isComposing) {
-        updateStats();
-        renderGrid();
-        saveLocal();
-      }
+      updateStats();
+      renderGrid();
+      saveLocal();
     });
 
     ["keyup", "click", "select"].forEach((evt) => {
       hiddenInput.addEventListener(evt, () => {
-        if (!isComposing) renderGrid();
+        renderGrid();
       });
     });
 
