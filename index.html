@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>寒假作文寫作頁</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --paper: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Noto Serif TC", "PMingLiU", "MingLiU", "PingFang TC", "Microsoft JhengHei", serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.8;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+      font-size: 14px;
+    }
+
+    .toolbar button {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .toolbar button:hover {
+      background: #f9fafb;
+    }
+
+    .toolbar button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .toolbar button.primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .toolbar .stats {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .page-wrap {
+      max-width: 920px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+    }
+
+    .paper {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 36px 42px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr 2fr;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #e5e7eb;
+      font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+    }
+
+    .meta label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .meta input {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 15px;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    .editor-area {
+      width: 100%;
+      min-height: 540px;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 20px;
+      font-size: 19px;
+      line-height: 2;
+      color: var(--text);
+      font-family: "Noto Serif TC", "BiauKai", "DFKai-SB", "PMingLiU", serif;
+      resize: vertical;
+      outline: none;
+      background-image: linear-gradient(to bottom, transparent calc(100% - 1px), #f1f5f9 calc(100% - 1px));
+      background-size: 100% 2em;
+      background-attachment: local;
+    }
+
+    .editor-area:focus {
+      border-color: var(--primary);
+    }
+
+    .paper.vertical .editor-area {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      min-height: 560px;
+      max-height: 75vh;
+      overflow-x: auto;
+      overflow-y: hidden;
+      background-image: linear-gradient(to left, transparent calc(100% - 1px), #f1f5f9 calc(100% - 1px));
+      background-size: 2em 100%;
+    }
+
+    .print-view {
+      display: none;
+    }
+
+    .print-header {
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 1.5px solid #111827;
+    }
+
+    .print-title {
+      margin: 0 0 6px;
+      font-size: 24px;
+      text-align: center;
+      font-family: "BiauKai", "DFKai-SB", "Noto Serif TC", "PMingLiU", serif;
+    }
+
+    .print-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: #374151;
+    }
+
+    .print-body {
+      font-size: 17px;
+      line-height: 2;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: "BiauKai", "DFKai-SB", "Noto Serif TC", "PMingLiU", serif;
+    }
+
+    .paper.vertical .print-body {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      width: 100%;
+      min-height: 22cm;
+    }
+
+    .status-toast {
+      font-size: 13px;
+      color: #059669;
+    }
+
+    @media (max-width: 680px) {
+      .meta {
+        grid-template-columns: 1fr;
+      }
+      .paper {
+        padding: 20px 18px;
+      }
+    }
+
+    @page {
+      size: A4;
+      margin: 18mm;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+      }
+      .toolbar,
+      .meta,
+      .editor-area {
+        display: none !important;
+      }
+      .page-wrap {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+      }
+      .paper {
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 0;
+      }
+      .print-view {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button type="button" id="toggleDirBtn">切換為直書</button>
+    <button type="button" id="downloadBtn">下載暫存檔 (.json)</button>
+    <button type="button" id="uploadBtn">上傳暫存檔 (.json)</button>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden />
+    <button type="button" id="exportPdfBtn" class="primary">匯出 PDF</button>
+    <span class="status-toast" id="statusToast"></span>
+    <span class="stats" id="statsText">含標點：0 字｜不含標點：0 字</span>
+  </div>
+
+  <div class="page-wrap">
+    <div class="paper" id="paper">
+      <div class="meta">
+        <label>
+          班級座號
+          <input type="text" id="seatInput" placeholder="例：807-01" />
+        </label>
+        <label>
+          姓名
+          <input type="text" id="nameInput" placeholder="請輸入姓名" />
+        </label>
+        <label>
+          作文題目
+          <input type="text" id="titleInput" placeholder="請輸入題目" />
+        </label>
+      </div>
+
+      <textarea
+        id="editor"
+        class="editor-area"
+        placeholder="請在這裡開始寫作文（分段請按 Enter，每段開頭可自行空兩格全形空白「　　」）"
+      ></textarea>
+
+      <div class="print-view" id="printView">
+        <div class="print-header">
+          <h1 class="print-title" id="printTitle">（未命名作文）</h1>
+          <div class="print-meta">
+            <span id="printAuthor">班級座號：　姓名：</span>
+            <span id="printCount">字數：0 字</span>
+          </div>
+        </div>
+        <div class="print-body" id="printBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "winter_essay_draft_v1";
+    const paper = document.getElementById("paper");
+    const seatInput = document.getElementById("seatInput");
+    const nameInput = document.getElementById("nameInput");
+    const titleInput = document.getElementById("titleInput");
+    const editor = document.getElementById("editor");
+    const toggleDirBtn = document.getElementById("toggleDirBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const fileInput = document.getElementById("fileInput");
+    const exportPdfBtn = document.getElementById("exportPdfBtn");
+    const statsText = document.getElementById("statsText");
+    const statusToast = document.getElementById("statusToast");
+
+    let direction = "horizontal";
+    let toastTimer = null;
+
+    function showToast(msg) {
+      statusToast.textContent = msg;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        statusToast.textContent = "";
+      }, 2500);
+    }
+
+    function countWords(text) {
+      const noWhitespace = text.replace(/\s+/g, "");
+      const noPunctuation = noWhitespace.replace(/[\p{P}\p{S}]/gu, "");
+      return {
+        withPunct: Array.from(noWhitespace).length,
+        withoutPunct: Array.from(noPunctuation).length
+      };
+    }
+
+    function updateStats() {
+      const { withPunct, withoutPunct } = countWords(editor.value);
+      statsText.textContent = `含標點：${withPunct} 字｜不含標點：${withoutPunct} 字`;
+    }
+
+    function applyDirection(dir) {
+      direction = dir === "vertical" ? "vertical" : "horizontal";
+      paper.classList.toggle("vertical", direction === "vertical");
+      toggleDirBtn.textContent = direction === "vertical" ? "切換為橫書" : "切換為直書";
+    }
+
+    function getDraftData() {
+      return {
+        version: 1,
+        seat: seatInput.value.trim(),
+        name: nameInput.value.trim(),
+        title: titleInput.value.trim(),
+        direction,
+        content: editor.value,
+        savedAt: new Date().toISOString()
+      };
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(getDraftData()));
+      } catch (e) {
+        // 忽略無痕或空間不足錯誤
+      }
+    }
+
+    function loadDraftObject(data) {
+      if (!data || typeof data !== "object") {
+        throw new Error("格式不正確");
+      }
+      seatInput.value = typeof data.seat === "string" ? data.seat : "";
+      nameInput.value = typeof data.name === "string" ? data.name : "";
+      titleInput.value = typeof data.title === "string" ? data.title : "";
+      editor.value = typeof data.content === "string" ? data.content : "";
+      applyDirection(data.direction);
+      updateStats();
+      saveLocal();
+    }
+
+    function sanitizeFilename(str) {
+      return str.replace(/[\\/:*?"<>|]/g, "_").trim();
+    }
+
+    function buildBaseFilename() {
+      const parts = [
+        sanitizeFilename(seatInput.value),
+        sanitizeFilename(nameInput.value),
+        sanitizeFilename(titleInput.value) || "寒假作文"
+      ].filter(Boolean);
+      return parts.join("_");
+    }
+
+    function preparePrintView() {
+      const title = titleInput.value.trim() || "（未命名作文）";
+      const seat = seatInput.value.trim() || "未填寫";
+      const name = nameInput.value.trim() || "未填寫";
+      const { withPunct, withoutPunct } = countWords(editor.value);
+
+      document.getElementById("printTitle").textContent = title;
+      document.getElementById("printAuthor").textContent = `班級座號：${seat}　姓名：${name}`;
+      document.getElementById("printCount").textContent = `含標點 ${withPunct} 字（不含標點 ${withoutPunct} 字）`;
+      document.getElementById("printBody").textContent = editor.value;
+    }
+
+    toggleDirBtn.addEventListener("click", () => {
+      applyDirection(direction === "horizontal" ? "vertical" : "horizontal");
+      saveLocal();
+    });
+
+    [seatInput, nameInput, titleInput, editor].forEach((el) => {
+      el.addEventListener("input", () => {
+        updateStats();
+        saveLocal();
+      });
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      const json = JSON.stringify(getDraftData(), null, 2);
+      const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${buildBaseFilename()}_草稿.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("已下載暫存檔");
+    });
+
+    uploadBtn.addEventListener("click", () => {
+      fileInput.value = "";
+      fileInput.click();
+    });
+
+    fileInput.addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          loadDraftObject(parsed);
+          showToast("已還原暫存檔");
+        } catch (err) {
+          alert("讀取失敗：請確認上傳的是本頁下載的 .json 暫存檔。");
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+    });
+
+    exportPdfBtn.addEventListener("click", () => {
+      preparePrintView();
+      const prevTitle = document.title;
+      document.title = buildBaseFilename();
+      window.print();
+      document.title = prevTitle;
+    });
+
+    window.addEventListener("beforeprint", preparePrintView);
+
+    (function init() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          loadDraftObject(JSON.parse(saved));
+          return;
+        }
+      } catch (e) {
+        // 忽略本機讀取錯誤
+      }
+      updateStats();
+    })();
+  </script>
+</body>
+</html>
